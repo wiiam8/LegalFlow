@@ -1,0 +1,47 @@
+# Java / Maven
+*.class
+target/
+
+# Java packages
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Logs / temporary files
+*.log
+*.out
+*.err
+tmp-*.json
+mvn.err
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Java crash logs
+hs_err_pid*
+replay_pid*
+
+# Local logs
+logs/
+# Secrets de production (ne jamais committer)
+.env.prod
+!.env.prod.example
+infrastructure/kubernetes/secrets.yaml

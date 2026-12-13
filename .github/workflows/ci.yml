@@ -1,0 +1,380 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Bibliothèque d'événements partagée.
+  shared-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify shared library
+        working-directory: infrastructure/legalflow-events
+        run: mvn -B verify
+
+  # Chaque module backend est compilé et testé séparément.
+  backend:
+    needs: shared-library
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: appointment-service
+            path: backend/services/appointment-service
+          - module: billing-service
+            path: backend/services/billing-service
+          - module: case-service
+            path: backend/services/case-service
+          - module: client-service
+            path: backend/services/client-service
+          - module: consultation-service
+            path: backend/services/consultation-service
+          - module: deadline-service
+            path: backend/services/deadline-service
+          - module: document-service
+            path: backend/services/document-service
+          - module: gateway
+            path: backend/gateway
+          - module: judicial-service
+            path: backend/services/judicial-service
+          - module: notification-service
+            path: backend/services/notification-service
+          - module: platform-service
+            path: backend/services/platform-service
+          - module: user-service
+            path: backend/services/user-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+      - name: Install shared library for dependent modules
+        if: contains(fromJSON('["case-service","consultation-service","notification-service","appointment-service","billing-service","judicial-service","deadline-service"]'), matrix.module)
+        working-directory: infrastructure/legalflow-events
+        run: mvn -B install -DskipTests
+      - name: Verify backend module
+        working-directory: ${{ matrix.path }}
+        run: mvn -B verify
+      - name: Summarize Surefire tests
+        if: always()
+        working-directory: ${{ matrix.path }}
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          reports = sorted(Path("target/surefire-reports").glob("TEST-*.xml"))
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          failed_tests = []
+
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, 0))
+              for case in root.iter("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed_tests.append(f'{case.attrib.get("classname", "")}#{case.attrib.get("name", "unknown")}')
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          with summary.open("a", encoding="utf-8") as output:
+              output.write(f'### {os.environ["MODULE"]} test results\n\n')
+              if not reports:
+                  output.write("No Surefire XML reports were produced.\n")
+              output.write(f'- Tests: {totals["tests"]}; failures: {totals["failures"]}; errors: {totals["errors"]}; skipped: {totals["skipped"]}\n')
+              output.write("- Failed tests: " + (", ".join(failed_tests) if failed_tests else "none") + "\n")
+          PY
+      - name: Upload Surefire reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-${{ matrix.module }}
+          path: ${{ matrix.path }}/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Frontend : lint, tests, build.
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Rendu de toutes les pages (français et arabe)
+        run: npm run smoke
+      - run: npm run build
+
+  # Configuration : migrations, fichiers générés, Kubernetes, Compose, realm Keycloak.
+  config-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pgserver psycopg2-binary pyyaml
+      - name: Migrations Flyway rejouées sur PostgreSQL + cohérence entités/colonnes
+        run: python3 infrastructure/scripts/check-migrations.py
+      - name: Fichiers générés à jour (realm, Compose prod, manifestes K8s)
+        run: |
+          python3 infrastructure/keycloak/build_realm.py
+          python3 infrastructure/scripts/generate-prod-compose.py
+          python3 infrastructure/kubernetes/generate.py
+          git diff --exit-code -- infrastructure
+      - name: Validation de docker-compose.yml
+        run: docker compose -f infrastructure/docker-compose.yml config --quiet
+      - name: Validation des manifestes Kubernetes
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -ignore-missing-schemas $(ls infrastructure/kubernetes/base/*.yaml | grep -v kustomization)
+
+  # Pile complète dans Docker + tests de bout en bout (sur les pull requests vers main, ou à la demande).
+  integration:
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || github.event_name == 'workflow_dispatch'
+    needs:
+      - backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4.4.1
+      - name: Build Docker images
+        uses: docker/bake-action@v7.5.0
+        with:
+          source: .
+          files: |
+            infrastructure/docker-compose.yml
+          load: true
+          set: |
+            appointment-service.tags=infrastructure-appointment-service
+            appointment-service.cache-from=type=gha,scope=legalflow-appointment-service
+            appointment-service.cache-to=type=gha,scope=legalflow-appointment-service,mode=max,ignore-error=true
+            billing-service.tags=infrastructure-billing-service
+            billing-service.cache-from=type=gha,scope=legalflow-billing-service
+            billing-service.cache-to=type=gha,scope=legalflow-billing-service,mode=max,ignore-error=true
+            case-service.tags=infrastructure-case-service
+            case-service.cache-from=type=gha,scope=legalflow-case-service
+            case-service.cache-to=type=gha,scope=legalflow-case-service,mode=max,ignore-error=true
+            client-service.tags=infrastructure-client-service
+            client-service.cache-from=type=gha,scope=legalflow-client-service
+            client-service.cache-to=type=gha,scope=legalflow-client-service,mode=max,ignore-error=true
+            consultation-service.tags=infrastructure-consultation-service
+            consultation-service.cache-from=type=gha,scope=legalflow-consultation-service
+            consultation-service.cache-to=type=gha,scope=legalflow-consultation-service,mode=max,ignore-error=true
+            deadline-service.tags=infrastructure-deadline-service
+            deadline-service.cache-from=type=gha,scope=legalflow-deadline-service
+            deadline-service.cache-to=type=gha,scope=legalflow-deadline-service,mode=max,ignore-error=true
+            document-service.tags=infrastructure-document-service
+            document-service.cache-from=type=gha,scope=legalflow-document-service
+            document-service.cache-to=type=gha,scope=legalflow-document-service,mode=max,ignore-error=true
+            frontend.tags=infrastructure-frontend
+            frontend.cache-from=type=gha,scope=legalflow-frontend
+            frontend.cache-to=type=gha,scope=legalflow-frontend,mode=max,ignore-error=true
+            gateway.tags=infrastructure-gateway
+            gateway.cache-from=type=gha,scope=legalflow-gateway
+            gateway.cache-to=type=gha,scope=legalflow-gateway,mode=max,ignore-error=true
+            judicial-service.tags=infrastructure-judicial-service
+            judicial-service.cache-from=type=gha,scope=legalflow-judicial-service
+            judicial-service.cache-to=type=gha,scope=legalflow-judicial-service,mode=max,ignore-error=true
+            notification-service.tags=infrastructure-notification-service
+            notification-service.cache-from=type=gha,scope=legalflow-notification-service
+            notification-service.cache-to=type=gha,scope=legalflow-notification-service,mode=max,ignore-error=true
+            platform-service.tags=infrastructure-platform-service
+            platform-service.cache-from=type=gha,scope=legalflow-platform-service
+            platform-service.cache-to=type=gha,scope=legalflow-platform-service,mode=max,ignore-error=true
+            user-service.tags=infrastructure-user-service
+            user-service.cache-from=type=gha,scope=legalflow-user-service
+            user-service.cache-to=type=gha,scope=legalflow-user-service,mode=max,ignore-error=true
+
+            appointment-service.context=./backend/services/appointment-service
+            billing-service.context=./backend/services/billing-service
+            case-service.context=./backend/services/case-service
+            client-service.context=./backend/services/client-service
+            consultation-service.context=./backend/services/consultation-service
+            deadline-service.context=./backend/services/deadline-service
+            document-service.context=./backend/services/document-service
+            frontend.context=./frontend
+            gateway.context=./backend/gateway
+            judicial-service.context=./backend/services/judicial-service
+            notification-service.context=./backend/services/notification-service
+            platform-service.context=./backend/services/platform-service
+            user-service.context=./backend/services/user-service
+
+            case-service.contexts.events=./infrastructure/legalflow-events
+            consultation-service.contexts.events=./infrastructure/legalflow-events
+            notification-service.contexts.events=./infrastructure/legalflow-events
+            appointment-service.contexts.events=./infrastructure/legalflow-events
+            billing-service.contexts.events=./infrastructure/legalflow-events
+            judicial-service.contexts.events=./infrastructure/legalflow-events
+            deadline-service.contexts.events=./infrastructure/legalflow-events
+
+      - name: Start Docker Compose stack
+        run: docker compose -p infrastructure -f infrastructure/docker-compose.yml up -d
+      - name: Wait for services to become ready
+        shell: bash
+        run: |
+          timeout_seconds=1200
+          start_time=$(date +%s)
+          databases=(
+            legalflow-postgres legalflow-case-db legalflow-judicial-db legalflow-document-db legalflow-deadline-db
+            legalflow-billing-db legalflow-consultation-db legalflow-appointment-db legalflow-notification-db legalflow-platform-db
+          )
+          ports=(8081 8082 8083 8084 8085 8086 8087 8088 8089 8090 8091 9000)
+
+          while true; do
+            ready=true
+            for container in "${databases[@]}" legalflow-rabbitmq legalflow-keycloak legalflow-frontend; do
+              health=$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container" 2>/dev/null || echo missing)
+              if [[ "$health" != "healthy" && "$health" != "none" ]]; then ready=false; fi
+            done
+            curl --fail --silent http://localhost:8080/realms/legalflow/.well-known/openid-configuration >/dev/null || ready=false
+            curl --fail --silent http://localhost:5173/healthz >/dev/null || ready=false
+            for port in "${ports[@]}"; do
+              curl --fail --silent "http://localhost:${port}/actuator/health" >/dev/null || ready=false
+            done
+            if [[ "$ready" == "true" ]]; then echo "Pile prête."; break; fi
+            elapsed=$(( $(date +%s) - start_time ))
+            if (( elapsed >= timeout_seconds )); then
+              echo "Services did not become ready within ${timeout_seconds} seconds."
+              docker compose -p infrastructure -f infrastructure/docker-compose.yml ps --all
+              docker compose -p infrastructure -f infrastructure/docker-compose.yml logs --no-color --tail=100
+              exit 1
+            fi
+            echo "Waiting for services (${elapsed}/${timeout_seconds} s)..."
+            sleep 5
+          done
+      - name: Seed demo users
+        run: pwsh -NoLogo -NoProfile -File infrastructure/scripts/seed-keycloak-users.ps1
+      - name: Platform end-to-end test (sign-up, firm approval, service request)
+        run: |
+          pip install requests
+          python3 infrastructure/scripts/e2e-platform.py
+      - name: Run integration scripts
+        shell: bash
+        run: |
+          failures=0
+          printf '### Docker integration tests\n\n| Script | Result |\n| --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
+          for script in infrastructure/scripts/test-*.ps1; do
+            name=$(basename "$script")
+            if pwsh -NoLogo -NoProfile -File "$script"; then
+              result=PASS
+            else
+              exit_code=$?
+              result="FAIL (${exit_code})"
+              failures=$((failures + 1))
+            fi
+            printf '| `%s` | %s |\n' "$name" "$result" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if (( failures > 0 )); then
+            echo "${failures} integration script(s) failed."
+            exit 1
+          fi
+      - name: Verify monitoring (Prometheus targets, Grafana dashboards)
+        run: |
+          python3 - <<'PY'
+          import base64, json, sys, time, urllib.request
+          def get(url, auth=None):
+              req = urllib.request.Request(url)
+              if auth:
+                  req.add_header("Authorization", "Basic " + base64.b64encode(auth.encode()).decode())
+              return json.load(urllib.request.urlopen(req, timeout=15))
+          time.sleep(45)  # laisse Prometheus faire au moins un cycle de collecte
+          targets = get("http://localhost:9090/api/v1/targets")["data"]["activeTargets"]
+          down = [t["labels"].get("service") for t in targets if t["labels"].get("job") == "legalflow-services" and t["health"] != "up"]
+          total = len([t for t in targets if t["labels"].get("job") == "legalflow-services"])
+          print(f"Prometheus : {total - len(down)}/{total} cibles en ligne", "- hors ligne :" if down else "", down)
+          dashboards = get("http://localhost:3000/api/search?query=LegalFlow", "admin:admin")
+          print("Grafana : tableaux de bord =", [d["title"] for d in dashboards])
+          if down or total < 12 or len(dashboards) < 2:
+              sys.exit(1)
+          PY
+      - name: Capture Compose status and logs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p integration-logs
+          docker compose -p infrastructure -f infrastructure/docker-compose.yml ps --all > integration-logs/compose-ps.txt 2>&1 || true
+          docker compose -p infrastructure -f infrastructure/docker-compose.yml logs --no-color > integration-logs/compose-logs.txt 2>&1 || true
+      - name: Upload integration logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-integration-logs
+          path: integration-logs/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Tear down Docker Compose stack and volumes
+        if: always()
+        run: docker compose -p infrastructure -f infrastructure/docker-compose.yml down --volumes --remove-orphans
+
+  # Analyses de sécurité incluses dans le résultat requis de la CI.
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      security-events: write
+
+  # Une seule vérification requise pour la protection de branche.
+  ci-ok:
+    needs:
+      - shared-library
+      - backend
+      - frontend
+      - config-checks
+      - integration
+      - security
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check prerequisite job results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          needs = json.loads(os.environ["RESULTS"])
+          bad = {name: job["result"] for name, job in needs.items()
+                 if job["result"] != "success" and not (name == "integration" and job["result"] == "skipped")}
+          if bad:
+              print("CI did not succeed:", bad)
+              sys.exit(1)
+          print("CI OK")
+          PY
