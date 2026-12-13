@@ -53,7 +53,7 @@ jobs:
           echo "list=${IMAGE_PREFIX}/${{ matrix.name }}:${version},${IMAGE_PREFIX}/${{ matrix.name }}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           echo "local=legalflow-scan/${{ matrix.name }}:ci" >> "$GITHUB_OUTPUT"
       - name: Build (local, for scanning)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           build-contexts: ${{ matrix.events && 'events=./infrastructure/legalflow-events' || '' }}
@@ -70,7 +70,7 @@ jobs:
           exit-code: '1'
           format: table
       - name: Push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           build-contexts: ${{ matrix.events && 'events=./infrastructure/legalflow-events' || '' }}
