@@ -9,6 +9,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: gateway
@@ -26,6 +31,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: gateway
         image: ghcr.io/wiiam8/legalflow/gateway:latest
@@ -131,6 +137,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: client-service
@@ -148,6 +159,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: client-service
         image: ghcr.io/wiiam8/legalflow/client-service:latest
@@ -239,6 +251,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: case-service
@@ -256,6 +273,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: case-service
         image: ghcr.io/wiiam8/legalflow/case-service:latest
@@ -358,6 +376,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: appointment-service
@@ -375,6 +398,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: appointment-service
         image: ghcr.io/wiiam8/legalflow/appointment-service:latest
@@ -479,6 +503,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: judicial-service
@@ -496,6 +525,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: judicial-service
         image: ghcr.io/wiiam8/legalflow/judicial-service:latest
@@ -613,6 +643,8 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: document-service
@@ -630,6 +662,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: document-service
         image: ghcr.io/wiiam8/legalflow/document-service:latest
@@ -660,8 +693,6 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: KEYCLOAK_ISSUER_URI
-        - name: DOCUMENT_STORAGE_DIR
-          value: /data/documents
         securityContext:
           runAsNonRoot: true
           allowPrivilegeEscalation: false
@@ -703,8 +734,6 @@ spec:
       - name: documents
         persistentVolumeClaim:
           claimName: legalflow-documents
-  strategy:
-    type: Recreate
 ---
 apiVersion: v1
 kind: Service
@@ -732,6 +761,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: deadline-service
@@ -749,6 +783,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: deadline-service
         image: ghcr.io/wiiam8/legalflow/deadline-service:latest
@@ -861,6 +896,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -878,6 +918,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: notification-service
         image: ghcr.io/wiiam8/legalflow/notification-service:latest
@@ -1035,6 +1076,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: billing-service
@@ -1052,6 +1098,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: billing-service
         image: ghcr.io/wiiam8/legalflow/billing-service:latest
@@ -1159,6 +1206,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: consultation-service
@@ -1176,6 +1228,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: consultation-service
         image: ghcr.io/wiiam8/legalflow/consultation-service:latest
@@ -1278,6 +1331,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: user-service
@@ -1295,6 +1353,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: user-service
         image: ghcr.io/wiiam8/legalflow/user-service:latest
@@ -1386,6 +1445,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: platform-service
@@ -1403,6 +1467,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: platform-service
         image: ghcr.io/wiiam8/legalflow/platform-service:latest
@@ -1525,6 +1590,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: frontend
@@ -1538,6 +1608,7 @@ spec:
       securityContext:
         runAsUser: 101
         runAsGroup: 101
+      enableServiceLinks: false
       containers:
       - name: frontend
         image: ghcr.io/wiiam8/legalflow/frontend:latest

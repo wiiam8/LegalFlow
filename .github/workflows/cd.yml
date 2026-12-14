@@ -57,6 +57,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           build-contexts: ${{ matrix.events && 'events=./infrastructure/legalflow-events' || '' }}
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.legalflow.example.com' }}
+            VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.legalflow.example.com' }}
           load: true
           tags: ${{ steps.tags.outputs.local }}
           cache-from: type=gha,scope=cd-${{ matrix.name }}
@@ -74,6 +77,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           build-contexts: ${{ matrix.events && 'events=./infrastructure/legalflow-events' || '' }}
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.legalflow.example.com' }}
+            VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.legalflow.example.com' }}
           push: true
           tags: ${{ steps.tags.outputs.list }}
           cache-from: type=gha,scope=cd-${{ matrix.name }}

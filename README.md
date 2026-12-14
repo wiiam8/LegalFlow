@@ -376,3 +376,5 @@ start.sh · start.ps1       démarrage en une commande
 > le jeton est refusé et resynchronise les secrets. Les candidatures de cabinets sont désormais enregistrées même si Keycloak
 > est momentanément injoignable ; elles apparaissent dans **platform-admin → Candidatures** (compte `platform-admin`,
 > et non l’administrateur d’un cabinet).
+
+> **Kubernetes en local (démo)** : `.\scripts\k8s-local.ps1 up` — voir `docs/KUBERNETES-LOCAL.md`.

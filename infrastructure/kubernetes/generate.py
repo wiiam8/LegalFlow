@@ -91,12 +91,23 @@ def deployment(name, image, port, env, extra_env=None, probe_path="/actuator/hea
         "apiVersion": "apps/v1", "kind": "Deployment", "metadata": meta(name),
         "spec": {
             "replicas": replicas,
+            "strategy": {
+                "type": "RollingUpdate",
+                "rollingUpdate": {
+                    "maxSurge": 0,
+                    "maxUnavailable": 1,
+                },
+            },
             "selector": {"matchLabels": {"app.kubernetes.io/name": name}},
             "template": {
                 "metadata": {"labels": {"app.kubernetes.io/name": name, "app.kubernetes.io/part-of": "legalflow"},
                              "annotations": {"prometheus.io/scrape": "true", "prometheus.io/path": "/actuator/prometheus", "prometheus.io/port": str(port)}},
-                "spec": {"securityContext": {"runAsUser": 10001, "runAsGroup": 10001, "fsGroup": 10001},
-                         "containers": [container], "volumes": [{"name": "tmp", "emptyDir": {}}]},
+                "spec": {
+                    "securityContext": {"runAsUser": 10001, "runAsGroup": 10001, "fsGroup": 10001},
+                    "enableServiceLinks": False,
+                    "containers": [container],
+                    "volumes": [{"name": "tmp", "emptyDir": {}}],
+                },
             },
         },
     }
@@ -130,7 +141,7 @@ def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None
 
 
 def dump(filename, docs):
-    with open(os.path.join(OUT, filename), "w") as handle:
+    with open(os.path.join(OUT, filename), "w", encoding="utf-8") as handle:
         handle.write("# GÉNÉRÉ par infrastructure/kubernetes/generate.py — ne pas modifier à la main.\n")
         yaml.safe_dump_all(docs, handle, sort_keys=False, default_flow_style=False)
 
@@ -143,6 +154,7 @@ def main():
     dump("namespace.yaml", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NS, "labels": {"pod-security.kubernetes.io/enforce": "baseline"}}}])
     config = {
         "KEYCLOAK_ISSUER_URI": "https://auth.legalflow.example.com/realms/legalflow",
+        "KEYCLOAK_PUBLIC_URL": "https://auth.legalflow.example.com",
         "LEGALFLOW_FRONTEND_URL": "https://app.legalflow.example.com", "LEGALFLOW_API_URL": "https://api.legalflow.example.com",
         "FRONTEND_URL": "https://app.legalflow.example.com", "CORS_ALLOWED_ORIGINS": "https://app.legalflow.example.com",
         "SMTP_AUTH": "true", "SMTP_SSL": "false", "SMTP_STARTTLS": "true",
@@ -176,7 +188,7 @@ def main():
         {"name": "KC_DB", "value": "postgres"}, {"name": "KC_DB_URL", "value": "jdbc:postgresql://keycloak-db:5432/keycloak"},
         {"name": "KC_DB_USERNAME", "value": "keycloak"}, {"name": "KC_DB_PASSWORD", "valueFrom": secret_ref("keycloak-db-password")},
         {"name": "KC_HTTP_ENABLED", "value": "true"}, {"name": "KC_PROXY_HEADERS", "value": "xforwarded"},
-        {"name": "KC_HOSTNAME", "valueFrom": config_ref("KEYCLOAK_ISSUER_URI")}, {"name": "KC_HEALTH_ENABLED", "value": "true"},
+        {"name": "KC_HOSTNAME", "valueFrom": config_ref("KEYCLOAK_PUBLIC_URL")}, {"name": "KC_HEALTH_ENABLED", "value": "true"},
         {"name": "LEGALFLOW_FRONTEND_URL", "valueFrom": config_ref("LEGALFLOW_FRONTEND_URL")},
         {"name": "LEGALFLOW_API_URL", "valueFrom": config_ref("LEGALFLOW_API_URL")},
         {"name": "KC_SECRET_LEGALFLOW_GATEWAY", "valueFrom": secret_ref("kc-secret-legalflow-gateway")},
@@ -192,11 +204,36 @@ def main():
     ]
     keycloak = deployment("keycloak", "quay.io/keycloak/keycloak:26.0.7", 8080, kc_env, probe_path="/health/ready",
                           resources={"requests": {"cpu": "250m", "memory": "768Mi"}, "limits": {"memory": "1536Mi"}})
+    keycloak["spec"]["template"]["spec"].pop("securityContext", None)
     kc_container = keycloak["spec"]["template"]["spec"]["containers"][0]
     kc_container["args"] = ["start", "--import-realm"]
     kc_container["securityContext"]["readOnlyRootFilesystem"] = False
     kc_container["volumeMounts"].append({"name": "realm", "mountPath": "/opt/keycloak/data/import"})
-    kc_container["readinessProbe"]["httpGet"]["port"] = 9000 if False else "http"
+
+    # Keycloak management interface: health endpoints on port 9000
+    kc_container["ports"].append({"containerPort": 9000, "name": "management"})
+
+    # Allow enough time for Quarkus augmentation and Keycloak startup
+    kc_container["startupProbe"] = {
+        "httpGet": {"path": "/health/started", "port": "management"},
+        "periodSeconds": 10,
+        "timeoutSeconds": 5,
+        "failureThreshold": 60,
+    }
+
+    kc_container["readinessProbe"] = {
+        "httpGet": {"path": "/health/ready", "port": "management"},
+        "periodSeconds": 10,
+        "timeoutSeconds": 5,
+        "failureThreshold": 6,
+    }
+
+    kc_container["livenessProbe"] = {
+        "httpGet": {"path": "/health/live", "port": "management"},
+        "periodSeconds": 20,
+        "timeoutSeconds": 5,
+        "failureThreshold": 5,
+    }
     keycloak["spec"]["template"]["spec"]["volumes"].append({"name": "realm", "configMap": {"name": "legalflow-realm"}})
     keycloak["spec"]["template"]["metadata"]["annotations"] = {}
     kc_db_env = [{"name": "POSTGRES_DB", "value": "keycloak"}, {"name": "POSTGRES_USER", "value": "keycloak"},
@@ -220,8 +257,6 @@ def main():
         if name in EVENT_SERVICES:
             extra += [{"name": "RABBITMQ_HOST", "value": "rabbitmq"}, {"name": "SPRING_RABBITMQ_HOST", "value": "rabbitmq"},
                       {"name": "SPRING_RABBITMQ_USERNAME", "value": "legalflow"}, {"name": "SPRING_RABBITMQ_PASSWORD", "valueFrom": secret_ref("rabbitmq-password")}]
-        if name == "document-service":
-            extra += [{"name": "DOCUMENT_STORAGE_DIR", "value": "/data/documents"}]
         dep = deployment(name, f"{REGISTRY}/{name}:latest", port, convert_env(name, env), extra, replicas=2 if name == "gateway" else 1)
         if name == "document-service":
             # Fichiers des documents sur un volume persistant (un seul exemplaire : volume en lecture-écriture unique).
@@ -360,7 +395,7 @@ def main():
                                         "user-service-client-secret", "platform-service-client-secret", "notification-service-client-secret",
                                         "kc-secret-legalflow-gateway", "mail-username", "mail-password", "whatsapp-access-token",
                                         "grafana-admin-user", "grafana-admin-password"]))
-    with open(os.path.join(HERE, "secrets.example.yaml"), "w") as handle:
+    with open(os.path.join(HERE, "secrets.example.yaml"), "w", encoding="utf-8") as handle:
         handle.write("# MODÈLE — copiez ce fichier en secrets.yaml, remplacez chaque valeur par un secret fort, NE COMMITEZ JAMAIS secrets.yaml.\n"
                      "# Génération : openssl rand -base64 32\n")
         yaml.safe_dump({"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "legalflow-secrets", "namespace": NS}, "type": "Opaque",
@@ -371,7 +406,7 @@ def main():
     sys.path.insert(0, os.path.join(INFRA, "keycloak"))
     import make_prod_realm
     make_prod_realm.write(os.path.join(OUT, "legalflow-realm.json"))
-    with open(os.path.join(OUT, "kustomization.yaml"), "w") as handle:
+    with open(os.path.join(OUT, "kustomization.yaml"), "w", encoding="utf-8") as handle:
         handle.write("""apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: legalflow
