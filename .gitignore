@@ -49,3 +49,10 @@ infrastructure/kubernetes/secrets.yaml
 # Bytecode Python (généré par les scripts de génération)
 __pycache__/
 *.pyc
+
+# Fichiers de travail locaux (sauvegardes, images exportées, éditeur)
+*.tar
+*.backup
+coredns-*
+local-config-backup-*/
+.vscode/

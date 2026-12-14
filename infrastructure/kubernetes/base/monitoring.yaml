@@ -28,19 +28,19 @@ data:
   alerts.yml: "groups:\n  - name: legalflow\n    rules:\n      - alert: ServiceDown\n\
     \        expr: up{job=\"legalflow-services\"} == 0\n        for: 1m\n        labels:\
     \ { severity: critical }\n        annotations:\n          summary: \"{{ $labels.service\
-    \ }} ne r\xC3\xA9pond plus\"\n      - alert: HighErrorRate\n        expr: |\n\
-    \          sum by (service) (rate(http_server_requests_seconds_count{status=~\"\
-    5..\"}[5m]))\n            / sum by (service) (rate(http_server_requests_seconds_count[5m]))\
+    \ }} ne r\xE9pond plus\"\n      - alert: HighErrorRate\n        expr: |\n    \
+    \      sum by (service) (rate(http_server_requests_seconds_count{status=~\"5..\"\
+    }[5m]))\n            / sum by (service) (rate(http_server_requests_seconds_count[5m]))\
     \ > 0.05\n        for: 5m\n        labels: { severity: warning }\n        annotations:\n\
     \          summary: \"Plus de 5 % d'erreurs 5xx sur {{ $labels.service }}\"\n\
     \      - alert: HighLatencyP95\n        expr: |\n          histogram_quantile(0.95,\
     \ sum by (le, service) (rate(http_server_requests_seconds_bucket[5m]))) > 1\n\
     \        for: 10m\n        labels: { severity: warning }\n        annotations:\n\
-    \          summary: \"Latence p95 sup\xC3\xA9rieure \xC3\_ 1 s sur {{ $labels.service\
+    \          summary: \"Latence p95 sup\xE9rieure \xE0 1 s sur {{ $labels.service\
     \ }}\"\n      - alert: JvmHeapHigh\n        expr: sum by (service) (jvm_memory_used_bytes{area=\"\
     heap\"}) / sum by (service) (jvm_memory_max_bytes{area=\"heap\"}) > 0.9\n    \
     \    for: 10m\n        labels: { severity: warning }\n        annotations:\n \
-    \         summary: \"M\xC3\xA9moire heap > 90 % sur {{ $labels.service }}\"\n"
+    \         summary: \"M\xE9moire heap > 90 % sur {{ $labels.service }}\"\n"
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -67,22 +67,22 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 data:
   legalflow-overview.json: "{\n \"uid\": \"legalflow-overview\",\n \"title\": \"LegalFlow\
-    \ \xE2\u20AC\u201D Vue d'ensemble\",\n \"schemaVersion\": 39,\n \"version\": 1,\n\
-    \ \"refresh\": \"15s\",\n \"time\": {\n  \"from\": \"now-1h\",\n  \"to\": \"now\"\
-    \n },\n \"tags\": [\n  \"legalflow\"\n ],\n \"panels\": [\n  {\n   \"id\": 1,\n\
-    \   \"type\": \"stat\",\n   \"title\": \"Services en ligne\",\n   \"datasource\"\
-    : {\n    \"type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"\
-    gridPos\": {\n    \"x\": 0,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n\
-    \   \"fieldConfig\": {\n    \"defaults\": {\n     \"unit\": \"short\"\n    },\n\
-    \    \"overrides\": []\n   },\n   \"targets\": [\n    {\n     \"expr\": \"sum(up{job=\\\
-    \"legalflow-services\\\"})\",\n     \"legendFormat\": \"up\",\n     \"refId\"\
-    : \"A\"\n    }\n   ]\n  },\n  {\n   \"id\": 2,\n   \"type\": \"stat\",\n   \"\
-    title\": \"Requ\xC3\xAAtes / s\",\n   \"datasource\": {\n    \"type\": \"prometheus\"\
-    ,\n    \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 6,\n    \"\
-    y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"fieldConfig\": {\n    \"defaults\"\
-    : {\n     \"unit\": \"reqps\"\n    },\n    \"overrides\": []\n   },\n   \"targets\"\
-    : [\n    {\n     \"expr\": \"sum(rate(http_server_requests_seconds_count[1m]))\"\
-    ,\n     \"legendFormat\": \"req/s\",\n     \"refId\": \"A\"\n    }\n   ]\n  },\n\
+    \ \u2014 Vue d'ensemble\",\n \"schemaVersion\": 39,\n \"version\": 1,\n \"refresh\"\
+    : \"15s\",\n \"time\": {\n  \"from\": \"now-1h\",\n  \"to\": \"now\"\n },\n \"\
+    tags\": [\n  \"legalflow\"\n ],\n \"panels\": [\n  {\n   \"id\": 1,\n   \"type\"\
+    : \"stat\",\n   \"title\": \"Services en ligne\",\n   \"datasource\": {\n    \"\
+    type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n\
+    \    \"x\": 0,\n    \"y\": 0,\n    \"w\": 6,\n    \"h\": 5\n   },\n   \"fieldConfig\"\
+    : {\n    \"defaults\": {\n     \"unit\": \"short\"\n    },\n    \"overrides\"\
+    : []\n   },\n   \"targets\": [\n    {\n     \"expr\": \"sum(up{job=\\\"legalflow-services\\\
+    \"})\",\n     \"legendFormat\": \"up\",\n     \"refId\": \"A\"\n    }\n   ]\n\
+    \  },\n  {\n   \"id\": 2,\n   \"type\": \"stat\",\n   \"title\": \"Requ\xEAtes\
+    \ / s\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"\
+    prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 6,\n    \"y\": 0,\n    \"w\"\
+    : 6,\n    \"h\": 5\n   },\n   \"fieldConfig\": {\n    \"defaults\": {\n     \"\
+    unit\": \"reqps\"\n    },\n    \"overrides\": []\n   },\n   \"targets\": [\n \
+    \   {\n     \"expr\": \"sum(rate(http_server_requests_seconds_count[1m]))\",\n\
+    \     \"legendFormat\": \"req/s\",\n     \"refId\": \"A\"\n    }\n   ]\n  },\n\
     \  {\n   \"id\": 3,\n   \"type\": \"stat\",\n   \"title\": \"Taux d'erreurs 5xx\"\
     ,\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"uid\": \"prometheus\"\
     \n   },\n   \"gridPos\": {\n    \"x\": 12,\n    \"y\": 0,\n    \"w\": 6,\n   \
@@ -98,10 +98,10 @@ data:
     \n    },\n    \"overrides\": []\n   },\n   \"targets\": [\n    {\n     \"expr\"\
     : \"max(sum by (service) (jvm_memory_used_bytes{area=\\\"heap\\\"}))\",\n    \
     \ \"legendFormat\": \"heap\",\n     \"refId\": \"A\"\n    }\n   ]\n  },\n  {\n\
-    \   \"id\": 5,\n   \"type\": \"timeseries\",\n   \"title\": \"Requ\xC3\xAAtes\
-    \ / s par service\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n  \
-    \  \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"y\"\
-    : 5,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"fieldConfig\": {\n    \"defaults\"\
+    \   \"id\": 5,\n   \"type\": \"timeseries\",\n   \"title\": \"Requ\xEAtes / s\
+    \ par service\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n    \"\
+    uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"y\": 5,\n\
+    \    \"w\": 12,\n    \"h\": 8\n   },\n   \"fieldConfig\": {\n    \"defaults\"\
     : {\n     \"unit\": \"reqps\"\n    },\n    \"overrides\": []\n   },\n   \"targets\"\
     : [\n    {\n     \"expr\": \"sum by (service) (rate(http_server_requests_seconds_count[1m]))\"\
     ,\n     \"legendFormat\": \"{{service}}\",\n     \"refId\": \"A\"\n    }\n   ]\n\
@@ -120,27 +120,27 @@ data:
     : [\n    {\n     \"expr\": \"sum by (service) (rate(http_server_requests_seconds_count{status=~\\\
     \"5..\\\"}[5m]))\",\n     \"legendFormat\": \"{{service}}\",\n     \"refId\":\
     \ \"A\"\n    }\n   ]\n  },\n  {\n   \"id\": 8,\n   \"type\": \"timeseries\",\n\
-    \   \"title\": \"M\xC3\xA9moire heap par service\",\n   \"datasource\": {\n  \
-    \  \"type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"gridPos\"\
-    : {\n    \"x\": 12,\n    \"y\": 13,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"\
-    fieldConfig\": {\n    \"defaults\": {\n     \"unit\": \"bytes\"\n    },\n    \"\
-    overrides\": []\n   },\n   \"targets\": [\n    {\n     \"expr\": \"sum by (service)\
-    \ (jvm_memory_used_bytes{area=\\\"heap\\\"})\",\n     \"legendFormat\": \"{{service}}\"\
-    ,\n     \"refId\": \"A\"\n    }\n   ]\n  },\n  {\n   \"id\": 9,\n   \"type\":\
-    \ \"timeseries\",\n   \"title\": \"CPU process par service\",\n   \"datasource\"\
-    : {\n    \"type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"\
-    gridPos\": {\n    \"x\": 0,\n    \"y\": 21,\n    \"w\": 12,\n    \"h\": 8\n  \
-    \ },\n   \"fieldConfig\": {\n    \"defaults\": {\n     \"unit\": \"percentunit\"\
-    \n    },\n    \"overrides\": []\n   },\n   \"targets\": [\n    {\n     \"expr\"\
-    : \"process_cpu_usage{job=\\\"legalflow-services\\\"}\",\n     \"legendFormat\"\
-    : \"{{service}}\",\n     \"refId\": \"A\"\n    }\n   ]\n  },\n  {\n   \"id\":\
-    \ 10,\n   \"type\": \"timeseries\",\n   \"title\": \"Threads live\",\n   \"datasource\"\
-    : {\n    \"type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"\
-    gridPos\": {\n    \"x\": 12,\n    \"y\": 21,\n    \"w\": 12,\n    \"h\": 8\n \
-    \  },\n   \"fieldConfig\": {\n    \"defaults\": {\n     \"unit\": \"short\"\n\
-    \    },\n    \"overrides\": []\n   },\n   \"targets\": [\n    {\n     \"expr\"\
-    : \"jvm_threads_live_threads{job=\\\"legalflow-services\\\"}\",\n     \"legendFormat\"\
-    : \"{{service}}\",\n     \"refId\": \"A\"\n    }\n   ]\n  }\n ]\n}"
+    \   \"title\": \"M\xE9moire heap par service\",\n   \"datasource\": {\n    \"\
+    type\": \"prometheus\",\n    \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n\
+    \    \"x\": 12,\n    \"y\": 13,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"fieldConfig\"\
+    : {\n    \"defaults\": {\n     \"unit\": \"bytes\"\n    },\n    \"overrides\"\
+    : []\n   },\n   \"targets\": [\n    {\n     \"expr\": \"sum by (service) (jvm_memory_used_bytes{area=\\\
+    \"heap\\\"})\",\n     \"legendFormat\": \"{{service}}\",\n     \"refId\": \"A\"\
+    \n    }\n   ]\n  },\n  {\n   \"id\": 9,\n   \"type\": \"timeseries\",\n   \"title\"\
+    : \"CPU process par service\",\n   \"datasource\": {\n    \"type\": \"prometheus\"\
+    ,\n    \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 0,\n    \"\
+    y\": 21,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"fieldConfig\": {\n    \"defaults\"\
+    : {\n     \"unit\": \"percentunit\"\n    },\n    \"overrides\": []\n   },\n  \
+    \ \"targets\": [\n    {\n     \"expr\": \"process_cpu_usage{job=\\\"legalflow-services\\\
+    \"}\",\n     \"legendFormat\": \"{{service}}\",\n     \"refId\": \"A\"\n    }\n\
+    \   ]\n  },\n  {\n   \"id\": 10,\n   \"type\": \"timeseries\",\n   \"title\":\
+    \ \"Threads live\",\n   \"datasource\": {\n    \"type\": \"prometheus\",\n   \
+    \ \"uid\": \"prometheus\"\n   },\n   \"gridPos\": {\n    \"x\": 12,\n    \"y\"\
+    : 21,\n    \"w\": 12,\n    \"h\": 8\n   },\n   \"fieldConfig\": {\n    \"defaults\"\
+    : {\n     \"unit\": \"short\"\n    },\n    \"overrides\": []\n   },\n   \"targets\"\
+    : [\n    {\n     \"expr\": \"jvm_threads_live_threads{job=\\\"legalflow-services\\\
+    \"}\",\n     \"legendFormat\": \"{{service}}\",\n     \"refId\": \"A\"\n    }\n\
+    \   ]\n  }\n ]\n}"
 ---
 apiVersion: apps/v1
 kind: Deployment

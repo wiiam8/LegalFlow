@@ -434,7 +434,7 @@
     }
   ],
   "attributes": {
-    "frontendUrl": "http://auth.localhost"
+    "frontendUrl": "http://localhost:8080"
   },
   "internationalizationEnabled": true,
   "supportedLocales": [

@@ -27,7 +27,7 @@ EVENT_SERVICES = {"case-service", "consultation-service", "notification-service"
 
 
 def load(name):
-    with open(os.path.join(INFRA, name)) as handle:
+    with open(os.path.join(INFRA, name), encoding="utf-8") as handle:
         return yaml.safe_load(handle)
 
 
@@ -318,15 +318,15 @@ def main():
     dump("networking.yaml", [ingress] + netpol + hpa + pdb)
 
     # ---- Monitoring ----
-    prom_cfg = open(os.path.join(INFRA, "monitoring", "prometheus.yml")).read()
-    graf_ds = open(os.path.join(INFRA, "monitoring/grafana/provisioning/datasources/prometheus.yml")).read().replace("http://prometheus:9090", "http://prometheus:9090")
+    prom_cfg = open(os.path.join(INFRA, "monitoring", "prometheus.yml"), encoding="utf-8").read()
+    graf_ds = open(os.path.join(INFRA, "monitoring/grafana/provisioning/datasources/prometheus.yml"), encoding="utf-8").read().replace("http://prometheus:9090", "http://prometheus:9090")
     mon = [
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("prometheus-config"),
-         "data": {"prometheus.yml": prom_cfg, "alerts.yml": open(os.path.join(INFRA, "monitoring", "alerts.yml")).read()}},
+         "data": {"prometheus.yml": prom_cfg, "alerts.yml": open(os.path.join(INFRA, "monitoring", "alerts.yml"), encoding="utf-8").read()}},
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("grafana-provisioning"),
-         "data": {"datasource.yml": graf_ds, "dashboards.yml": open(os.path.join(INFRA, "monitoring/grafana/provisioning/dashboards/legalflow.yml")).read()}},
+         "data": {"datasource.yml": graf_ds, "dashboards.yml": open(os.path.join(INFRA, "monitoring/grafana/provisioning/dashboards/legalflow.yml"), encoding="utf-8").read()}},
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("grafana-dashboards"),
-         "data": {"legalflow-overview.json": open(os.path.join(INFRA, "monitoring/grafana/dashboards/legalflow-overview.json")).read()}},
+         "data": {"legalflow-overview.json": open(os.path.join(INFRA, "monitoring/grafana/dashboards/legalflow-overview.json"), encoding="utf-8").read()}},
     ]
     prom = deployment("prometheus", "prom/prometheus:v3.3.1", 9090, [], probe_path="/-/ready",
                       resources={"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "1Gi"}})

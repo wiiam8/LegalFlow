@@ -7,9 +7,12 @@ import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "..", "..", "keycloak", "legalflow-realm.json")
 APP = "http://app.localhost"
+AUTH = "http://auth.localhost"
 
 realm = json.load(open(SRC, encoding="utf-8"))
 realm["sslRequired"] = "none"
+# Adresse de Keycloak telle que vue par le navigateur (sinon le realm de développement impose localhost:8080).
+realm.setdefault("attributes", {})["frontendUrl"] = AUTH
 for client in realm["clients"]:
     if client["clientId"] == "legalflow-frontend":
         client["redirectUris"] = sorted(set(client.get("redirectUris", []) + [APP + "/*"]))
