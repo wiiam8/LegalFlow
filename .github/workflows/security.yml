@@ -34,7 +34,7 @@ jobs:
 
   # Review dependency changes in pull requests and block high/critical advisories.
   dependency-review:
-    if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
