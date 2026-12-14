@@ -33,8 +33,11 @@ jobs:
       - uses: github/codeql-action/analyze@v4
 
   # Review dependency changes in pull requests and block high/critical advisories.
+  # Requires GitHub's Dependency graph (free on public repositories, GitHub Advanced Security on private ones).
+  # Enable it in Settings > Advanced Security, then set the repository variable DEPENDENCY_REVIEW=true
+  # (Settings > Secrets and variables > Actions > Variables) to turn this check on.
   dependency-review:
-        if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
+    if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
