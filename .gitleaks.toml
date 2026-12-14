@@ -1,0 +1,18 @@
+# Configuration Gitleaks (lue automatiquement par gitleaks-action à la racine du dépôt).
+title = "LegalFlow"
+
+[extend]
+useDefault = true
+
+# Faux positifs vérifiés : ni mot de passe ni clé réels.
+#  - UserDirectoryService : alphabet de caractères servant à GÉNÉRER un mot de passe temporaire ;
+#  - URL JDBC de keycloak-db dans les fichiers générés (aucun identifiant, juste « jdbc:postgresql://hôte:port/base »).
+[allowlist]
+description = "Faux positifs connus (alphabet de génération, URL JDBC)"
+paths = [
+  '''backend/services/user-service/src/main/java/com/legalflow/user/service/UserDirectoryService\.java''',
+  '''infrastructure/docker-compose\.prod\.yml''',
+  '''infrastructure/kubernetes/base/infrastructure\.yaml''',
+  '''infrastructure/kubernetes/generate\.py''',
+  '''infrastructure/scripts/generate-prod-compose\.py''',
+]

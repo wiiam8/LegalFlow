@@ -16,7 +16,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/m4l1k40/lg2
+  IMAGE_PREFIX: ghcr.io/wiiam8/legalflow
 
 jobs:
   images:
@@ -95,7 +95,7 @@ jobs:
         run: |
           tag="sha-${GITHUB_SHA::7}"
           for n in gateway client-service case-service appointment-service judicial-service document-service deadline-service notification-service billing-service consultation-service user-service platform-service frontend; do
-            kustomize edit set image "ghcr.io/m4l1k40/lg2/${n}=ghcr.io/m4l1k40/lg2/${n}:${tag}"
+            kustomize edit set image "ghcr.io/wiiam8/legalflow/${n}=ghcr.io/wiiam8/legalflow/${n}:${tag}"
           done
           kubectl apply -k .
           kubectl -n legalflow rollout status deployment/gateway --timeout=300s

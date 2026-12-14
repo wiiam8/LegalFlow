@@ -18,29 +18,29 @@ generatorOptions:
   disableNameSuffixHash: true
 # Remplacez le tag `latest` par le SHA/version publié par le workflow CD (cd.yml).
 images:
-  - name: ghcr.io/m4l1k40/lg2/gateway
+  - name: ghcr.io/wiiam8/legalflow/gateway
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/client-service
+  - name: ghcr.io/wiiam8/legalflow/client-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/case-service
+  - name: ghcr.io/wiiam8/legalflow/case-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/appointment-service
+  - name: ghcr.io/wiiam8/legalflow/appointment-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/judicial-service
+  - name: ghcr.io/wiiam8/legalflow/judicial-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/document-service
+  - name: ghcr.io/wiiam8/legalflow/document-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/deadline-service
+  - name: ghcr.io/wiiam8/legalflow/deadline-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/notification-service
+  - name: ghcr.io/wiiam8/legalflow/notification-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/billing-service
+  - name: ghcr.io/wiiam8/legalflow/billing-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/consultation-service
+  - name: ghcr.io/wiiam8/legalflow/consultation-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/user-service
+  - name: ghcr.io/wiiam8/legalflow/user-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/platform-service
+  - name: ghcr.io/wiiam8/legalflow/platform-service
     newTag: latest
-  - name: ghcr.io/m4l1k40/lg2/frontend
+  - name: ghcr.io/wiiam8/legalflow/frontend
     newTag: latest

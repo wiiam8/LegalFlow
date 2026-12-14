@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INFRA = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "base")
 NS = "legalflow"
-REGISTRY = "ghcr.io/m4l1k40/lg2"
+REGISTRY = "ghcr.io/wiiam8/legalflow"
 
 PORTS = {
     "gateway": 9000, "client-service": 8081, "case-service": 8082, "appointment-service": 8083,

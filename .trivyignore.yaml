@@ -1,0 +1,13 @@
+# Exceptions Trivy, limitées aux manifestes Kubernetes OPTIONNELS (générés par infrastructure/kubernetes/generate.py).
+# Ce sont des durcissements recommandés, pas des vulnérabilités : ils exigent des volumes inscriptibles
+# (emptyDir) pour PostgreSQL / Keycloak / RabbitMQ / Grafana et doivent être testés sur un vrai cluster avant
+# d'être activés. À traiter avant une mise en production sur Kubernetes, puis supprimer ces lignes.
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - "infrastructure/kubernetes/base/*.yaml"
+    statement: "readOnlyRootFilesystem : à valider sur cluster (volumes emptyDir nécessaires)."
+  - id: KSV-0118
+    paths:
+      - "infrastructure/kubernetes/base/*.yaml"
+    statement: "securityContext des bases de données : à durcir avec le test sur cluster."

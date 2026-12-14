@@ -28,7 +28,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: gateway
-        image: ghcr.io/m4l1k40/lg2/gateway:latest
+        image: ghcr.io/wiiam8/legalflow/gateway:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 9000
@@ -150,7 +150,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: client-service
-        image: ghcr.io/m4l1k40/lg2/client-service:latest
+        image: ghcr.io/wiiam8/legalflow/client-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8081
@@ -258,7 +258,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: case-service
-        image: ghcr.io/m4l1k40/lg2/case-service:latest
+        image: ghcr.io/wiiam8/legalflow/case-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8082
@@ -377,7 +377,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: appointment-service
-        image: ghcr.io/m4l1k40/lg2/appointment-service:latest
+        image: ghcr.io/wiiam8/legalflow/appointment-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8083
@@ -498,7 +498,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: judicial-service
-        image: ghcr.io/m4l1k40/lg2/judicial-service:latest
+        image: ghcr.io/wiiam8/legalflow/judicial-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8084
@@ -632,7 +632,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: document-service
-        image: ghcr.io/m4l1k40/lg2/document-service:latest
+        image: ghcr.io/wiiam8/legalflow/document-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8085
@@ -751,7 +751,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: deadline-service
-        image: ghcr.io/m4l1k40/lg2/deadline-service:latest
+        image: ghcr.io/wiiam8/legalflow/deadline-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8086
@@ -880,7 +880,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: notification-service
-        image: ghcr.io/m4l1k40/lg2/notification-service:latest
+        image: ghcr.io/wiiam8/legalflow/notification-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8087
@@ -1054,7 +1054,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: billing-service
-        image: ghcr.io/m4l1k40/lg2/billing-service:latest
+        image: ghcr.io/wiiam8/legalflow/billing-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8088
@@ -1178,7 +1178,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: consultation-service
-        image: ghcr.io/m4l1k40/lg2/consultation-service:latest
+        image: ghcr.io/wiiam8/legalflow/consultation-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8089
@@ -1297,7 +1297,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: user-service
-        image: ghcr.io/m4l1k40/lg2/user-service:latest
+        image: ghcr.io/wiiam8/legalflow/user-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8090
@@ -1405,7 +1405,7 @@ spec:
         fsGroup: 10001
       containers:
       - name: platform-service
-        image: ghcr.io/m4l1k40/lg2/platform-service:latest
+        image: ghcr.io/wiiam8/legalflow/platform-service:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8091
@@ -1540,7 +1540,7 @@ spec:
         runAsGroup: 101
       containers:
       - name: frontend
-        image: ghcr.io/m4l1k40/lg2/frontend:latest
+        image: ghcr.io/wiiam8/legalflow/frontend:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
