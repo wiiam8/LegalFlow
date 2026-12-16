@@ -55,6 +55,8 @@ spec:
             - legalflow
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -139,6 +141,8 @@ spec:
             - case_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -223,6 +227,8 @@ spec:
             - judicial_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -307,6 +313,8 @@ spec:
             - document_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -391,6 +399,8 @@ spec:
             - deadline_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -475,6 +485,8 @@ spec:
             - billing_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -559,6 +571,8 @@ spec:
             - consultation_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -643,6 +657,8 @@ spec:
             - appointment_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -727,6 +743,8 @@ spec:
             - notification_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -811,6 +829,8 @@ spec:
             - platform_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:

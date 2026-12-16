@@ -200,19 +200,28 @@ spec:
           mountPath: /tmp
         - name: config
           mountPath: /etc/prometheus
+        startupProbe:
+          httpGet:
+            path: /-/ready
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /-/ready
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /-/ready
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
         args:
         - --config.file=/etc/prometheus/prometheus.yml
@@ -317,19 +326,28 @@ spec:
           subPath: dashboards.yml
         - name: dash
           mountPath: /var/lib/grafana/dashboards
+        startupProbe:
+          httpGet:
+            path: /api/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /api/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /api/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp

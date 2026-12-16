@@ -84,8 +84,10 @@ def deployment(name, image, port, env, extra_env=None, probe_path="/actuator/hea
         "securityContext": {**SECURITY, "readOnlyRootFilesystem": True},
         "resources": resources or {"requests": {"cpu": "100m", "memory": "384Mi"}, "limits": {"cpu": "1", "memory": "768Mi"}},
         "volumeMounts": [{"name": "tmp", "mountPath": "/tmp"}],
-        "readinessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 30, "periodSeconds": 10, "failureThreshold": 6},
-        "livenessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 90, "periodSeconds": 20, "failureThreshold": 5},
+        # startupProbe : laisse jusqu'à 10 minutes au démarrage (JVM sur un poste chargé) avant que liveness ne s'applique.
+        "startupProbe": {"httpGet": {"path": probe_path, "port": "http"}, "periodSeconds": 10, "timeoutSeconds": 5, "failureThreshold": 60},
+        "readinessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 0, "periodSeconds": 10, "timeoutSeconds": 5, "failureThreshold": 6},
+        "livenessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 0, "periodSeconds": 20, "timeoutSeconds": 5, "failureThreshold": 5},
     }
     return {
         "apiVersion": "apps/v1", "kind": "Deployment", "metadata": meta(name),
@@ -127,7 +129,7 @@ def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None
     if args:
         container["args"] = args
     if probe:
-        container["readinessProbe"] = {"exec": {"command": probe}, "initialDelaySeconds": 10, "periodSeconds": 10}
+        container["readinessProbe"] = {"exec": {"command": probe}, "initialDelaySeconds": 10, "periodSeconds": 10, "timeoutSeconds": 10, "failureThreshold": 6}
     spec = {
         "serviceName": name, "replicas": 1,
         "selector": {"matchLabels": {"app.kubernetes.io/name": name}},
