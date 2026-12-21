@@ -65,7 +65,7 @@ jobs:
           cache-from: type=gha,scope=cd-${{ matrix.name }}
           cache-to: type=gha,scope=cd-${{ matrix.name }},mode=max,ignore-error=true
       - name: Trivy scan (bloque sur HIGH/CRITICAL corrigeables)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ steps.tags.outputs.local }}
           severity: HIGH,CRITICAL
